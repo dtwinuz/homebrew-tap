@@ -1,6 +1,6 @@
 cask "bitg" do
-  version "0.5.0"
-  sha256 "05e10f08c47f7a74316ac34df03192256ecfaa058c377ba210252541324e7e6a"
+  version "0.7.3"
+  sha256 "e5ec076d5db69fb45b3c51f21a5ff6073c1058e5d1d52217e42df8c4af2e5f8f"
 
   url "https://github.com/dtwinuz/bitg/releases/download/v#{version}/bitg-#{version}-macos.pkg",
       verified: "github.com/dtwinuz/bitg/"
