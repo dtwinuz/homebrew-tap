@@ -36,7 +36,7 @@ jobs:
           # Mac paketisiz reliz ham chiqadi: fayli bor eng katta versiya olinadi
           tags=$(gh api 'repos/dtwinuz/bitg/releases?per_page=100' -q '.[]
             | select((.draft or .prerelease) | not)
-            | select(.tag_name as $t | any(.assets[]; .name == "bitg-\($t | ltrimstr("v"))-macos.pkg"))
+            | select(any(.assets[].name; startswith("bitg-") and endswith("-macos.pkg")))
             | .tag_name')
           new=$(sort -V <<< "${tags//v/}" | tail -1)
           [[ "$new" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Mac paketi bor reliz topilmadi: '$new'"; exit 1; }
