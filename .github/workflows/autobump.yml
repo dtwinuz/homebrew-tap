@@ -1,7 +1,8 @@
 name: autobump
 
 # bitg'ning yangi relizi chiqqanda cask'ni o'zi yangilaydi (Homebrew'ning autobump boti kabi), repolararo token yo'q:
-#   1. check (ubuntu): dtwinuz/bitg so'nggi relizi cask'dagidan yangiroqmi (pre-release hisobga olinmaydi).
+#   1. check (ubuntu): dtwinuz/bitg'ning Mac paketi (.pkg) bor so'nggi relizi cask'dagidan yangiroqmi (pre-release va
+#      Mac paketisiz relizlar hisobga olinmaydi).
 #   2. bump (macOS): .pkg relizdan olinadi, SHA-256 reliz yonidagi .sha256 bilan va SLSA attestation'i (dtwinuz/bitg
 #      build.yml, shu teg, GitHub runner) bilan tekshiriladi; cask yangilanadi; brew style + audit --strict --online +
 #      o'rnatish + versiya + o'chirish o'tsagina main'ga commit qilinadi.
@@ -32,12 +33,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cur=$(sed -n 's/^  version "\(.*\)"$/\1/p' Casks/bitg.rb)
-          tag=$(gh api repos/dtwinuz/bitg/releases/latest -q .tag_name)
-          new=${tag#v}
-          echo "$new" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "teg kutilmagan: $tag"; exit 1; }
+          # Mac paketisiz reliz ham chiqadi: fayli bor eng katta versiya olinadi
+          tags=$(gh api 'repos/dtwinuz/bitg/releases?per_page=100' -q '.[]
+            | select((.draft or .prerelease) | not)
+            | select(.tag_name as $t | any(.assets[]; .name == "bitg-\($t | ltrimstr("v"))-macos.pkg"))
+            | .tag_name')
+          new=$(sort -V <<< "${tags//v/}" | tail -1)
+          [[ "$new" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Mac paketi bor reliz topilmadi: '$new'"; exit 1; }
           # faqat oldinga: so'nggi reliz cask'dagidan katta bo'lsagina
           if [ "$new" = "$cur" ] || [ "$(printf '%s\n%s\n' "$cur" "$new" | sort -V | tail -1)" != "$new" ]; then
-            echo "cask $cur, so'nggi reliz $new: yangilash kerak emas"
+            echo "cask $cur, Mac paketi bor so'nggi reliz $new: yangilash kerak emas"
           else
             echo "cask $cur -> $new"
             echo "version=$new" >> "$GITHUB_OUTPUT"
