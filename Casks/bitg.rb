@@ -10,7 +10,19 @@ cask "bitg" do
 
   livecheck do
     url "https://github.com/dtwinuz/bitg"
-    strategy :github_latest
+    regex(/^bitg[._-]v?(\d+(?:\.\d+)+)-macos\.pkg$/i)
+    strategy :github_releases do |json, regex|
+      json.map do |release|
+        next if release["draft"] || release["prerelease"]
+
+        release["assets"]&.map do |asset|
+          match = asset["name"]&.match(regex)
+          next if match.blank?
+
+          match[1]
+        end
+      end.flatten
+    end
   end
 
   depends_on :macos
